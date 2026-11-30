@@ -429,6 +429,8 @@ async def test_tools_end_to_end(plugin_module, fake_api, tmp_path):
 
     stats = [r async for r in plugin.deepdeep_command(FakeEvent(), "stats")]
     assert "计费 1 次" in stats[0]
+    # 事件循环里统计文件在后台线程写，读文件前先等写完
+    plugin.service.stats.flush()
     assert (
         tmp_path / "data" / "plugin_data" / "astrbot_plugin_deepdeep" / "usage.json"
     ).exists()
