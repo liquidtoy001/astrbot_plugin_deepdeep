@@ -13,14 +13,21 @@ from itertools import takewhile
 from typing import Any
 
 from .stats import MonthlyCounter
+from .toolname import MCP_PREFIX, bare
 
 MAX_LIMIT = 10_000_000
 MIN_PREFIX = 4
 
 
+def _match_one(name: str, pattern: str) -> bool:
+    # 和 toolname.matches 一样：没写 mcp__ 的规则按去掉 MCP 前缀的名字比，4.30 以前写的规则照样生效
+    target = name if MCP_PREFIX in pattern else bare(name)
+    return fnmatch.fnmatchcase(target, pattern)
+
+
 def matches(name: str, pattern: str) -> bool:
     """规则可以用 | 连接多个工具名，它们合计一个上限。"""
-    return any(fnmatch.fnmatchcase(name, p.strip()) for p in pattern.split("|"))
+    return any(_match_one(name, p.strip()) for p in pattern.split("|"))
 
 
 def service_pattern(tools: list[str], others: Iterable[str] = ()) -> str:
@@ -33,7 +40,7 @@ def service_pattern(tools: list[str], others: Iterable[str] = ()) -> str:
     )
     pattern = f"{prefix}*"
     if len(prefix) >= MIN_PREFIX and not any(
-        fnmatch.fnmatchcase(n, pattern) for n in others if n not in tools
+        matches(n, pattern) for n in others if n not in tools
     ):
         return pattern
     return "|".join(sorted(tools))

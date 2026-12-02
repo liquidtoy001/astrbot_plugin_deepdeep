@@ -67,6 +67,31 @@ def is_plugin_kb_text(name: str, description: str = "") -> bool:
     return is_plugin_kb_tool(name) or bool(_KB_TEXT_RE.search(description or ""))
 
 
+# AstrBot 拼知识库内容的格式（_format_context）。4.30.1 起跟随机器人的语言设置，英文环境下是英文
+_ZH_LABELS = (
+    "以下是相关的知识库内容,请参考这些信息回答用户的问题:\n",
+    "【知识 {}】",
+    "来源",
+    "内容",
+    "相关度",
+)
+_EN_LABELS = (
+    "Here is the relevant knowledge base content. Please refer to this "
+    "information when answering the user's question:\n",
+    "[Knowledge {}]",
+    "Source",
+    "Content",
+    "Relevance",
+)
+
+
+def _context_labels(original: str) -> tuple[str, ...]:
+    """精简后沿用原文的语言：原文是英文格式就用英文，其他情况用中文。"""
+    if original.startswith("Here is the relevant knowledge base content"):
+        return _EN_LABELS
+    return _ZH_LABELS
+
+
 def trim_result(
     result: Any, min_score: float, chunk_chars: int, *, scores_reliable: bool = True
 ) -> tuple[Any, int]:
@@ -101,12 +126,15 @@ def trim_result(
             continue
         kept.append(clipped(item))
     kept = kept or [clipped(result["results"][0])]
-    lines = ["以下是相关的知识库内容,请参考这些信息回答用户的问题:\n"]
+    header, title, source_label, content_label, score_label = _context_labels(
+        str(result.get("context_text") or "")
+    )
+    lines = [header]
     for i, item in enumerate(kept, 1):
-        lines.append(f"【知识 {i}】")
-        lines.append(f"来源: {item.get('kb_name')} / {item.get('doc_name')}")
-        lines.append(f"内容: {item.get('content')}")
-        lines.append(f"相关度: {float(item.get('score') or 0):.2f}")
+        lines.append(title.format(i))
+        lines.append(f"{source_label}: {item.get('kb_name')} / {item.get('doc_name')}")
+        lines.append(f"{content_label}: {item.get('content')}")
+        lines.append(f"{score_label}: {float(item.get('score') or 0):.2f}")
         lines.append("")
     trimmed = {**result, "results": kept, "context_text": "\n".join(lines)}
     return trimmed, max(0, before - estimate_tokens(trimmed["context_text"]))

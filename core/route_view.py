@@ -8,13 +8,13 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from fnmatch import fnmatchcase
 from typing import Any
 
 from . import catalog
 from .guide import TECH_DESC
 from .preference import SCENE_LABELS
 from .providers import KB_TOOL
+from .toolname import matches, matches_any
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,9 +61,8 @@ CATEGORIES: tuple[Category, ...] = (
 
 
 def category_of(tool: str) -> Category | None:
-    lowered = tool.lower()
     for category in CATEGORIES:
-        if any(fnmatchcase(lowered, p) for p in category.patterns):
+        if matches_any(tool, category.patterns):
             return category
     return None
 
@@ -101,7 +100,7 @@ def arrange(lanes: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str
             "names": names,
         }
         if lane["key"] == "search":
-            found = [n for n in lane["backups"] if fnmatchcase(n.lower(), NEWS_PATTERN)]
+            found = [n for n in lane["backups"] if matches(n, NEWS_PATTERN)]
             if found:
                 # 新闻工具也是可以互相替代的通用搜索，先用谁和一般问题一样
                 row["names"] = [n for n in names if n not in found]

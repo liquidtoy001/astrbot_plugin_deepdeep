@@ -213,6 +213,23 @@ def test_trim_always_keeps_one_result():
     assert len(out["results"]) == 1
 
 
+def test_trim_keeps_the_language_astrbot_used():
+    # AstrBot 4.30.1 起，机器人语言设成英文时知识库内容是英文格式
+    english = {
+        **RESULTS,
+        "context_text": "Here is the relevant knowledge base content. Please refer "
+        "to this information when answering the user's question:\n" + "x" * 1000,
+    }
+    out, _ = kbtrace.trim_result(english, 0.5, 10)
+    text = out["context_text"]
+    assert text.startswith("Here is the relevant knowledge base content.")
+    assert "[Knowledge 1]\nSource: a / 1\nContent: " in text
+    assert "Relevance: 0.80" in text and "【知识" not in text
+    zh, _ = kbtrace.trim_result(RESULTS, 0.5, 10)
+    assert zh["context_text"].startswith("以下是相关的知识库内容")
+    assert "【知识 1】\n来源: a / 1\n内容: " in zh["context_text"]
+
+
 def test_trim_does_not_filter_by_score_when_rerank_failed():
     out, _ = kbtrace.trim_result(RESULTS, 0.5, 0, scores_reliable=False)
     assert len(out["results"]) == 2

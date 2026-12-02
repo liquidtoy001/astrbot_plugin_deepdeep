@@ -11,7 +11,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
-from fnmatch import fnmatchcase
 from typing import Any
 
 from . import catalog, providers
@@ -19,6 +18,7 @@ from .caps import ToolCaps
 from .guard import BudgetGuard
 from .providers import DEEPSEEK_BILLED_PATTERNS, OWN_TOOLS, TAVILY_TOOL, Provider
 from .stats import MonthlyCounter, UsageStats
+from .toolname import matches_any
 
 WARN_RATIO = 0.8
 MAX_PRICE_PER_1000 = 100000.0
@@ -51,8 +51,7 @@ def format_price_rules(rules: dict[str, tuple[float, str]]) -> list[str]:
 
 
 def provider_of(tool: str) -> Provider | None:
-    lowered = tool.lower()
-    if any(fnmatchcase(lowered, p) for p in DEEPSEEK_BILLED_PATTERNS):
+    if matches_any(tool, DEEPSEEK_BILLED_PATTERNS):
         return providers.get("deepseek")
     entry = catalog.entry_for(tool)
     return providers.of_listing(entry.key) if entry is not None else None

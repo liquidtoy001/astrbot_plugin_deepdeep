@@ -12,10 +12,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from fnmatch import fnmatchcase
 from typing import Any
 
 from .providers import FETCH_TOOL, SEARCH_TOOL, TAVILY_BUILTIN_SEARCH, TAVILY_TOOL
+from .toolname import matches, matches_any
 
 SCENES = ("general", "tech", "read")
 SCENE_LABELS = {"general": "一般问题", "tech": "技术问题", "read": "读取网页"}
@@ -76,17 +76,15 @@ class Preference:
     disabled: dict[str, list[str]] = field(default_factory=dict)
 
     def is_disabled(self, scene: str, name: str) -> bool:
-        lowered = name.lower()
-        return any(fnmatchcase(lowered, p) for p in self.disabled.get(scene, []))
+        return matches_any(name, self.disabled.get(scene, []))
 
     def sort(self, scene: str, names: list[str]) -> list[str]:
         """按这一类的偏好排序（去掉“不用”的）；没写到的保持原来的相对顺序，排在后面。"""
         patterns = self.order.get(scene, [])
 
         def rank(name: str) -> int:
-            lowered = name.lower()
             return next(
-                (i for i, p in enumerate(patterns) if fnmatchcase(lowered, p)),
+                (i for i, p in enumerate(patterns) if matches(name, p)),
                 len(patterns),
             )
 

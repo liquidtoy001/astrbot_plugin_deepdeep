@@ -288,6 +288,25 @@ def _llm_tool_docstring():
 
 check("llm_tool 注释格式仍可解析", _llm_tool_docstring)
 
+
+def _mcp_tool_name():
+    # 搜索分工、用量分类、每月上限都按工具名规则匹配，core/toolname.py 只认这两种写法
+    import mcp
+    from astrbot.core.agent.mcp_client import MCPTool
+
+    raw = mcp.Tool(
+        name="search_code",
+        description="probe",
+        inputSchema={"type": "object", "properties": {}},
+    )
+    name = MCPTool(raw, None, "github").name
+    if name not in ("search_code", "mcp__github__search_code"):
+        raise ValueError(f"MCP 工具名格式变了：{name}")
+    return True
+
+
+check("MCP 工具名格式（原名或 mcp__服务名__原名）", _mcp_tool_name)
+
 # 输出
 width = max(len(n) for n, _, _ in results)
 failed = 0

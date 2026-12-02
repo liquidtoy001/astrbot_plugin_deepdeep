@@ -38,7 +38,7 @@ DeepDeep **manages** your search tools:
 
 ## Installation
 
-Requires **AstrBot ≥ 4.26.0** (plugin pages and `astrbot.api.web` arrived in 4.26.0). Verified to load on 4.26.0 and 4.29.1; working alongside AstrBot's built-in DeepSeek search needs 4.29.1 or later.
+Requires **AstrBot ≥ 4.26.0** (plugin pages and `astrbot.api.web` arrived in 4.26.0). Verified to load on 4.26.0 and 4.29.1, and 4.30.0 to 4.30.2 pass the automated compatibility check; working alongside AstrBot's built-in DeepSeek search needs 4.29.1 or later.
 
 Search for "DeepDeep" in the AstrBot plugin market, or install from URL:
 

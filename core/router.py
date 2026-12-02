@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import copy
 from dataclasses import dataclass, field
-from fnmatch import fnmatchcase
 from typing import Any, Protocol
 
 from .guide import GENERAL_DESC_WITH_LANES, TECH_DESC, render_guide
@@ -29,6 +28,7 @@ from .providers import (
     TAVILY_TOOL,
 )
 from .providers import get as get_provider
+from .toolname import match_key, matches, matches_any
 
 # guide_only：不隐藏任何工具，只靠分工提示安排优先级。工具列表和提示始终不变，
 # 不会因为 DeepSeek 可用性变化而让模型的提示词缓存失效（长上下文时最省钱）
@@ -93,7 +93,7 @@ FETCH_LIKE_PATTERNS = ["*fetch*", "*extract*", "*get_contents*", "*read_page*"]
 def _alt_rank(name: str, same_backend: bool) -> int:
     """备用工具的推荐顺序：Tavily 在前，其次是 AstrBot 内置的网页搜索、其他综合搜索，
     分类搜索（书籍、文件等）在后，和 DeepDeep 同样走 DeepSeek 计费的最后。"""
-    lowered = name.lower()
+    lowered = match_key(name)
     if same_backend:
         return 5
     # 2026-10 评测：Tavily 平均 6.3 分，Google（SerpApi）4.7，SearXNG 综合搜索 0.5
@@ -249,9 +249,7 @@ class ToolRouter:
             if self.preference is not None and desc == TECH_DESC:
                 continue
             for pattern in patterns:
-                hit = next(
-                    (n for n in present if fnmatchcase(n.lower(), pattern)), None
-                )
+                hit = next((n for n in present if matches(n, pattern)), None)
                 if hit:
                     out.append((desc, hit))
                     break
@@ -261,9 +259,8 @@ class ToolRouter:
         """专用搜索工具擅长什么；不是专用工具返回 None。"""
         if name in OWN_TOOLS:
             return None
-        lowered = name.lower()
         for pattern, desc in self.specialist_rules:
-            if fnmatchcase(lowered, pattern):
+            if matches(name, pattern):
                 return desc or "专用搜索"
         return None
 
@@ -272,17 +269,12 @@ class ToolRouter:
             return True
         if name in OWN_TOOLS or self.specialty(name) is not None:
             return False
-        lowered = name.lower()
         # 用户配置里的规则之外，表里认识的工具也算：默认值存进了老用户的配置，新增的规则到不了他们那里
-        return any(
-            fnmatchcase(lowered, p)
-            for p in (*self.fallback_patterns, *KNOWN_SEARCH_TOOLS)
-        )
+        return matches_any(name, (*self.fallback_patterns, *KNOWN_SEARCH_TOOLS))
 
     @staticmethod
     def is_fetch_like(name: str) -> bool:
-        lowered = name.lower()
-        return any(fnmatchcase(lowered, p) for p in FETCH_LIKE_PATTERNS)
+        return matches_any(name, FETCH_LIKE_PATTERNS)
 
     def search_category(self, name: str) -> str | None:
         """给“各搜索工具用量”分类：deepdeep / fallback（可替代的搜索）/ special（专用搜索）。
@@ -299,10 +291,7 @@ class ToolRouter:
 
     @staticmethod
     def is_same_backend(name: str) -> bool:
-        lowered = name.lower()
-        return name not in OWN_TOOLS and any(
-            fnmatchcase(lowered, p) for p in SAME_BACKEND_PATTERNS
-        )
+        return name not in OWN_TOOLS and matches_any(name, SAME_BACKEND_PATTERNS)
 
     def plan(
         self, names: list[str], deepseek_available: bool, reason: str = ""

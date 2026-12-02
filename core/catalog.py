@@ -8,12 +8,12 @@
 
 from __future__ import annotations
 
-from fnmatch import fnmatchcase
 from typing import Any
 
 from . import providers
 from .providers import CATALOG, FETCH_TOOL, OWN_TOOLS
 from .providers import Listing as Entry
+from .toolname import matches, matches_any
 
 SOURCE_LABELS = {
     "own": "DeepDeep 自带",
@@ -47,9 +47,8 @@ def _filled(value: Any) -> bool:
 
 
 def entry_for(tool: str) -> Entry | None:
-    lowered = tool.lower()
     for entry in CATALOG:
-        if any(fnmatchcase(lowered, p) for p in entry.patterns):
+        if matches_any(tool, entry.patterns):
             return entry
     return None
 
@@ -79,11 +78,7 @@ def grouped(names: list[str], disabled: bool) -> list[dict[str, Any]]:
         pattern = None
         if e is not None and len(tools) > 1:
             pattern = next(
-                (
-                    p
-                    for p in e.patterns
-                    if all(fnmatchcase(t.lower(), p) for t in tools)
-                ),
+                (p for p in e.patterns if all(matches(t, p) for t in tools)),
                 None,
             )
         if pattern:
@@ -191,11 +186,7 @@ def build(
     out: list[dict[str, Any]] = []
     for e in CATALOG:
         tools = sorted(
-            {
-                t
-                for t in [*registered, *request_tools]
-                if any(fnmatchcase(t.lower(), p) for p in e.patterns)
-            }
+            {t for t in [*registered, *request_tools] if matches_any(t, e.patterns)}
         )
         seen.update(tools)
         if not tools and not e.show_when_missing:

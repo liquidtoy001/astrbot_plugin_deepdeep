@@ -15,7 +15,6 @@ import json
 import os
 import re
 import time
-from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode, urlsplit
@@ -24,6 +23,7 @@ import aiohttp
 
 from .providers import BACKENDS
 from .providers import Network as Backend
+from .toolname import matches_any
 
 KIND_LABELS = {
     "cloud": "云端 API",
@@ -53,9 +53,8 @@ SEARXNG_TIMEOUT = 20
 
 
 def match_backend(name: str) -> Backend | None:
-    lowered = name.lower()
     for b in BACKENDS:
-        if any(fnmatchcase(lowered, p) for p in b.patterns):
+        if matches_any(name, b.patterns):
             return b
     return None
 
